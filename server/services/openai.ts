@@ -1,8 +1,44 @@
+import { config } from 'dotenv';
+import { resolve } from 'path';
+import { readFileSync } from 'fs';
 import OpenAI from "openai";
+
+// Ensure dotenv is loaded
+config();
+
+// Try to get API key from environment
+let apiKey = process.env.OPENAI_API_KEY;
+
+if (!apiKey) {
+  try {
+    const envContent = readFileSync(resolve(process.cwd(), '.env'), 'utf8');
+    console.log('Raw .env content:');
+    console.log(envContent);
+    
+    // Parse manually
+    const lines = envContent.split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('OPENAI_API_KEY=')) {
+        apiKey = trimmed.substring('OPENAI_API_KEY='.length).trim();
+        console.log('Found API key manually, length:', apiKey?.length);
+        break;
+      }
+    }
+  } catch (error) {
+    console.log('Error reading .env file:', error);
+  }
+}
+
+// Final check
+if (!apiKey) {
+  console.error('OPENAI_API_KEY not found in environment variables or .env file');
+  throw new Error('OpenAI API key is required. Please set OPENAI_API_KEY in your .env file.');
+}
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY 
+  apiKey: apiKey || process.env.OPENAI_KEY 
 });
 
 export interface ECGGenerationPrompt {
